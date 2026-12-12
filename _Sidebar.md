@@ -1,0 +1,31 @@
+**[Overview](Home)**
+
+**PCM and lossless**
+
+- [WAV / RF64](WAV)
+- [AIFF / AIFF-C](AIFF)
+- [FLAC](FLAC)
+- [ALAC](ALAC)
+- [TTA](TTA)
+- [DSD (DSF / DSDIFF)](DSD)
+- [Audio CD](CDDA)
+
+**Lossy**
+
+- [MP3](MP3)
+- [AAC](AAC)
+- [Opus](Opus)
+- [Vorbis](Vorbis)
+- [WMA](WMA)
+- [GSM 06.10](GSM-610)
+
+**Synthesized**
+
+- [MIDI](MIDI)
+- [SPC](SPC)
+
+**Containers and archives**
+
+- [Matroska / WebM](Matroska)
+- [Ogg](Ogg)
+- [RAR](RAR)
