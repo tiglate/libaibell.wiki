@@ -10,12 +10,12 @@ AAC from ISO/IEC 14496-3, in MP4/M4A files, ADTS streams and MPEG transport stre
 
 | | |
 | --- | --- |
-| **File decoders** | `Mp4AacDecoder.Open(Stream)` — MP4, M4A, M4B, 3GP, fragmented MP4 · `AdtsAacDecoder.Open(Stream)` — raw `.aac` (ADTS) files |
+| **File decoders** | `Mp4AacDecoder.Open(Stream)` — MP4, M4A, M4B, 3GP, fragmented MP4 · `AdtsAacDecoder.Open(Stream)` — raw `.aac` (ADTS) files · `LoasAacDecoder.Open(Stream)` — LOAS/LATM (`.latm`, `.loas`) files |
 | **Frame decoder** | `AacDecoder` — raw data blocks from ADTS, LATM-free MPEG-TS, Matroska |
 | **Stream helpers** | `AdtsFrameReader`, `TransportStreamDemuxer`, `AacStreamInspector` |
 | **Profiles** | AAC-LC, AAC Main (with prediction), AAC LTP, HE-AAC (SBR), HE-AAC v2 (parametric stereo) |
 | **Channels** | 1–8 (configurations 1–7 and program config elements) |
-| **Seeking** | exact in MP4 and ADTS files (the block before the target rebuilds the overlap) |
+| **Seeking** | exact in MP4, ADTS and LOAS files (the block before the target rebuilds the overlap; PNS noise is seeded per block) |
 | **Gapless** | edit lists, iTunes `iTunSMPB`, SBR delay |
 
 ## Supported tools
@@ -25,7 +25,7 @@ AAC from ISO/IEC 14496-3, in MP4/M4A files, ADTS streams and MPEG transport stre
 | Long, start, short and stop windows, sine and KBD shapes | ✅ |
 | Temporal noise shaping (TNS) | ✅ |
 | Mid/side and intensity stereo | ✅ |
-| Perceptual noise substitution (PNS) | ✅ |
+| Perceptual noise substitution (PNS) | ✅ — the noise is seeded by each block's place in the stream, so seeks reproduce it |
 | Pulse data | ✅ |
 | Coupling channel elements | ✅ |
 | Program config elements (custom layouts) | ✅ |
@@ -47,6 +47,20 @@ Console.WriteLine($"{m4a.SampleRate} Hz, {m4a.Channels} ch, {m4a.Statistics.SbrF
 
 HE-AAC output runs at twice the core rate; a mono HE-AAC v2 core comes out as stereo.
 
+### Encrypted M4A files
+
+An M4A file encrypted with Common Encryption (ISO/IEC 23001-7: an `enca` sample entry, schemes `cenc` and `cbcs`) plays with the key you
+hold for it, given by key ID. The library does not obtain keys; without the right one, `Open` throws `AudioKeyException`, whose `KeyId`
+names the key needed. Plain and fragmented files, subsamples, 8- and 16-byte IVs and constant IVs are understood; decoding stays
+allocation-free.
+
+```csharp
+AudioDecryptionKeys keys = new AudioDecryptionKeys().Add("0123456789abcdef0123456789abcdef", "00112233445566778899aabbccddeeff");
+using Mp4AacDecoder m4a = Mp4AacDecoder.Open(File.OpenRead("protected.m4a"), keys);
+```
+
+`AudioDecoders.Open(stream, keys)` does the same for any MP4 codec, and ALAC, Opus and GSM in MP4 take keys too.
+
 `m4a.Tags` holds the iTunes item list (`ilst`), with the `covr` cover art and the `----` ReplayGain items. `AdtsAacDecoder.Tags` holds
 the ID3v2 tag at the start of an ADTS file, with gaps filled from APEv2 and ID3v1 tags at the end.
 
@@ -63,6 +77,30 @@ aac.Seek(aac.SampleRate * 60L); // 1:00, sample-exact
 
 ADTS carries no gapless information, so the encoder delay and padding are played (the HE-AAC SBR delay is still removed). The stream must be
 seekable; for a live stream use `AdtsFrameReader` with `AacDecoder` (next section).
+
+## Playing a LOAS/LATM file
+
+DVB broadcasts and some MPEG-TS streams carry AAC in LATM (ISO/IEC 14496-3 subclause 1.7) inside LOAS sync frames (syncword `0x2B7`, 13-bit
+length). `LoasAacDecoder` indexes the file like the ADTS decoder does, then plays the access units through the same machinery:
+
+```csharp
+using LoasAacDecoder aac = LoasAacDecoder.Open(File.OpenRead("dvb-capture.latm"));
+aac.Seek(aac.SampleRate * 60L);
+```
+
+| LATM feature | Support |
+| --- | --- |
+| `StreamMuxConfig` in band, repeated or reused (`useSameStreamMux`) | ✅ — elements before the first configuration are skipped |
+| `audioMuxVersion` 0 and 1 (`LatmGetValue` lengths, ASC fill bits) | ✅ |
+| Several access units per element (`numSubFrames`) | ✅ |
+| Variable (type 0) and fixed (type 1) payload lengths | ✅ |
+| Other data, StreamMuxConfig CRC | skipped (the CRC is not checked) |
+| Several programs or layers, split time framing, CELP/HVXC payloads | ❌ `NotSupportedException` |
+| An AudioSpecificConfig that changes part-way | ❌ `NotSupportedException` |
+| EPAudioSyncStream, AudioPointerStream, LATM without LOAS | ❌ |
+
+A frame is taken only when the next one starts exactly where it ends (or the file ends there); other bytes, and elements whose lengths do not
+fit, are skipped and counted in `SkippedBytes`. The stream must be seekable.
 
 ## Internet radio (ADTS)
 
@@ -149,9 +187,11 @@ if (info.IsDecodable) { /* ... */ }
 
 ## Limitations
 
-- LATM/LOAS framing (DVB, some IPTV) is not parsed.
+- LATM/LOAS is read from seekable files only (`LoasAacDecoder`), for one program of one layer; there is no frame reader for live LOAS streams,
+  and `AacStreamInspector` does not look inside LATM streams of MPEG-TS files.
 - `AdtsAacDecoder` refuses ADTS frames that hold several raw data blocks; decode those with `AdtsFrameReader` + `AacDecoder.DecodeBlock`.
 - Error-resilient, low-delay and USAC/xHE-AAC profiles are not supported.
+- Encrypted MP4: the `cens` and `cbc1` schemes and encryption sample groups (`seig`, key rotation) are refused with `NotSupportedException`.
 
 ## See also
 
