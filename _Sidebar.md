@@ -26,6 +26,7 @@
 
 **Containers and archives**
 
+- [CAF](CAF)
 - [Matroska / WebM](Matroska)
 - [Ogg](Ogg)
 - [RAR](RAR)

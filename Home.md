@@ -26,6 +26,7 @@ works and what is not supported yet.
 | 🔵 | [GSM 06.10](GSM-610) | `.gsm` `.wav` `.aifc` `.mov` | `Aibell.Audio.Core` | exact |
 | 🟠 | [MIDI](MIDI) | `.mid` `.midi` `.rmi` | `Aibell.Audio.Midi` | yes¹ |
 | 🟠 | [SPC](SPC) | `.spc` `.rsn` | `Aibell.Audio.Spc` | exact |
+| 🟣 | [CAF](CAF) | `.caf` | `Aibell.Audio.Caf` | exact |
 | 🟣 | [Matroska / WebM](Matroska) | `.mka` `.mkv` `.webm` | `Aibell.Audio.Matroska` | exact |
 | 🟣 | [Ogg](Ogg) | `.ogg` `.oga` `.opus` | `Aibell.Audio.Ogg` | by page |
 | 🟣 | [RAR](RAR) | `.rar` `.rsn` | `Aibell.Archive.Rar` | — |
@@ -54,7 +55,7 @@ flowchart TD
     MP4 -->|alac| ALAC[AlacDecoder.Open]
     MP4 -->|Opus| MO[Mp4OpusDecoder.Open]
     MP4 -->|agsm| G[GsmDecoders.OpenMp4]
-    B -->|Caf| CAF[AlacDecoder.Open]
+    B -->|Caf| CAF[CafDecoder.Open]
     B -->|Asf| WMA[WmaDecoder.Open]
     B -->|Tta| TTA[TtaDecoder.Open]
     B -->|Dsf / Dff| DSD[DsfDecoder / DffDecoder.Open]
@@ -88,14 +89,17 @@ if (decoder is IAudioTagSource { Tags: { IsEmpty: false } tags })
 | Format | Read from |
 | --- | --- |
 | FLAC, Ogg FLAC, Vorbis, Ogg Opus | Vorbis comments, PICTURE blocks and `METADATA_BLOCK_PICTURE`; Opus R128 gains |
-| MP3, TTA, ADTS AAC | ID3v2 (2.2–2.4) at the start, then APEv2 and ID3v1 at the end (seekable streams only) |
-| AAC, ALAC and Opus in MP4 | the iTunes item list (`ilst`), with `covr` cover art and `----` ReplayGain items |
+| MP3, TTA, ADTS AAC | ID3v2 (2.2–2.4) at the start, then APEv2 and ID3v1 at the end (seekable streams only); for MP3, the LAME header's ReplayGain fields |
+| AAC, ALAC and Opus in MP4 | the iTunes item list (`ilst`), with `covr` cover art, `----` ReplayGain items and Sound Check (`iTunNORM`) |
 | WAV | `id3 ` chunk, then `LIST/INFO` |
+| CAF | the `info` chunk (with ALAC and AAC, also what their decoder reads) |
 | AIFF / AIFF-C | `ID3 ` chunk, then `NAME`, `AUTH`, `(c) `, `ANNO` / `COMT` |
 | DSF / DSDIFF | ID3v2 metadata chunk (DSF), `ID3 ` chunk then `DIIN` and `COMT` (DSDIFF) |
 | WMA / ASF | Content Description, Extended Content Description (`WM/AlbumTitle`, `WM/Picture`…) and the Metadata Library |
 | SPC | ID666 and xid6 |
-| Matroska / WebM | `MatroskaTags.Read(file).ToAudioTags(MatroskaPictures.Read(file))`; chapters with `MatroskaChapters.Read(file)` |
+| Matroska / WebM | the tags aimed at the track played or the whole file, with the attached pictures; chapters with `MatroskaChapters.Read(file)` |
+| MIDI | the sequence name, copyright notice and text events; an RMID file's `LIST/INFO` |
+| GSM in QuickTime / MP4 | the iTunes item list (`ilst`), as for AAC |
 | Audio CD | CD-Text: `drive.ReadCdText()?.ToAudioTags(trackNumber)`; ISRCs and the catalog number from the drive reader |
 
 When a file carries several tag formats, the first one listed wins field by field (`AudioTags.MergeWith`). The parsers are public too:
