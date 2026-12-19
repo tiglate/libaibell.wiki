@@ -18,6 +18,8 @@
 - [Vorbis](Vorbis)
 - [WMA](WMA)
 - [GSM 06.10](GSM-610)
+- [MACE](MACE)
+- [QCELP](QCELP)
 
 **Synthesized**
 

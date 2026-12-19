@@ -25,13 +25,14 @@ the channel layout values of Apple's `CoreAudioBaseTypes.h`.
 | `lpcm` | built in | signed integers of 8 to 32 bits in 1 to 4 bytes (high-aligned, either byte order), 32 and 64-bit floats |
 | `ulaw`, `alaw` | built in | ITU-T G.711 |
 | `ima4` | built in | Apple IMA 4:1 ADPCM, the same codec as AIFF-C's |
+| `MAC3`, `MAC6` | [MACE](MACE) | MACE 3:1 and 6:1, mono or stereo, the same codec as AIFF-C's |
 | `aac ` | [AAC](AAC) | the magic cookie holds the ES descriptor (`esds` contents; a bare descriptor or the whole box is taken too) |
 | `.mp1`, `.mp2`, `.mp3` | [MP3](MP3) | the data chunk read as an MPEG audio stream |
 | `alac` | [ALAC](ALAC) | decoded by `AlacDecoder` |
 | `flac` | [FLAC](FLAC) | the magic cookie is a `dfLa` box (see below) |
 | `opus` | [Opus](Opus) | 48 kHz; the packet table's priming frames are the pre-skip (see below) |
 
-Other formats (MACE, AC-3…) throw `NotSupportedException`.
+Other formats (AC-3, QDesign…) throw `NotSupportedException`.
 
 ## Quick start
 
@@ -92,8 +93,8 @@ Apple's specification names neither, and Apple documents no magic cookie for the
 
 ## Limitations
 
-- MACE 3:1 and 6:1 have no published specification.
+- MACE of more than two channels is refused.
 
 ## See also
 
-[ALAC](ALAC) · [FLAC](FLAC) · [Opus](Opus) · [AIFF](AIFF) (the same IMA4 and G.711 codecs) · [Matroska](Matroska) · [Home](Home)
+[ALAC](ALAC) · [FLAC](FLAC) · [Opus](Opus) · [AIFF](AIFF) (the same IMA4, MACE and G.711 codecs) · [Matroska](Matroska) · [Home](Home)

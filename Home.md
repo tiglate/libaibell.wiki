@@ -24,6 +24,8 @@ works and what is not supported yet.
 | 🔵 | [Vorbis](Vorbis) | `.ogg` `.oga` | `Aibell.Audio.Vorbis` | exact |
 | 🔵 | [WMA](WMA) | `.wma` `.asf` | `Aibell.Audio.Wma` | exact |
 | 🔵 | [GSM 06.10](GSM-610) | `.gsm` `.wav` `.aifc` `.mov` | `Aibell.Audio.Core` | exact |
+| 🔵 | [MACE](MACE) | `.aifc` `.caf` `.mov` | `Aibell.Audio.Core` | exact |
+| 🔵 | [QCELP](QCELP) | `.qcp` `.3g2` | `Aibell.Audio.Qcelp` | yes² |
 | 🟠 | [MIDI](MIDI) | `.mid` `.midi` `.rmi` | `Aibell.Audio.Midi` | yes¹ |
 | 🟠 | [SPC](SPC) | `.spc` `.rsn` | `Aibell.Audio.Spc` | exact |
 | 🟣 | [CAF](CAF) | `.caf` | `Aibell.Audio.Caf` | exact |
@@ -34,6 +36,7 @@ works and what is not supported yet.
 🟢 PCM and lossless · 🔵 lossy · 🟠 synthesized · 🟣 container or archive
 
 ¹ Controllers are restored at the target, and notes still held there start again from their attack.
+² From a second of pre-roll: the filter memories are rebuilt, but the first frames can differ slightly from a decode from the start.
 
 ## Which decoder do I need?
 
@@ -55,9 +58,12 @@ flowchart TD
     MP4 -->|alac| ALAC[AlacDecoder.Open]
     MP4 -->|Opus| MO[Mp4OpusDecoder.Open]
     MP4 -->|agsm| G[GsmDecoders.OpenMp4]
+    MP4 -->|MAC3 / MAC6| M[MaceDecoders.OpenMp4]
+    MP4 -->|sqcp / 0xE1| Q[QcelpDecoder.OpenMp4]
     B -->|Caf| CAF[CafDecoder.Open]
     B -->|Asf| WMA[WmaDecoder.Open]
     B -->|Tta| TTA[TtaDecoder.Open]
+    B -->|Qcp| QCP[QcelpDecoder.Open]
     B -->|Dsf / Dff| DSD[DsfDecoder / DffDecoder.Open]
     B -->|Matroska| MKV[MatroskaDecoder.Open]
     B -->|Midi| MIDI[MidiDecoder.Open]
@@ -89,7 +95,7 @@ if (decoder is IAudioTagSource { Tags: { IsEmpty: false } tags })
 | Format | Read from |
 | --- | --- |
 | FLAC, Ogg FLAC, Vorbis, Ogg Opus | Vorbis comments, PICTURE blocks and `METADATA_BLOCK_PICTURE`; Opus R128 gains |
-| MP3, TTA, ADTS AAC | ID3v2 (2.2–2.4) at the start, then APEv2 and ID3v1 at the end (seekable streams only); for MP3, the LAME header's ReplayGain fields |
+| MP3, TTA, ADTS AAC | ID3v2 (2.2–2.4) at the start, then an appended ID3v2.4 tag, APEv2, Lyrics3 and ID3v1 at the end (seekable streams only); for MP3, the LAME header's ReplayGain fields |
 | AAC, ALAC and Opus in MP4 | the iTunes item list (`ilst`), with `covr` cover art, `----` ReplayGain items and Sound Check (`iTunNORM`) |
 | WAV | `id3 ` chunk, then `LIST/INFO` |
 | CAF | the `info` chunk (with ALAC and AAC, also what their decoder reads) |
