@@ -4,6 +4,7 @@
 
 - [WAV / RF64](WAV)
 - [AIFF / AIFF-C](AIFF)
+- [Sun audio (AU)](AU)
 - [FLAC](FLAC)
 - [ALAC](ALAC)
 - [TTA](TTA)
